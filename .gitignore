@@ -1,0 +1,8 @@
+node_modules/
+**/target/
+front-end/dist/
+logs/
+run/
+data/
+tools/
+*.log

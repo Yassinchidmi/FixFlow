@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: service-technician
+  datasource:
+    url: jdbc:h2:file:${FIXFLOW_DATA_DIR:./data}/fixflow_technician;AUTO_SERVER=TRUE;MODE=MySQL;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password: ${FIXFLOW_DB_PASSWORD:}
+    driver-class-name: org.h2.Driver
+  sql:
+    init:
+      mode: always
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        register-enabled: ${NACOS_REGISTER_ENABLED:true}
+server:
+  port: ${SERVER_PORT:8072}
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

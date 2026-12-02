@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: service-ticket
+  config:
+    import: optional:nacos:fixflow-ticket.properties?group=DEFAULT_GROUP&refreshEnabled=true
+  datasource:
+    url: jdbc:h2:mem:fixflow_ticket;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password: ${FIXFLOW_DB_PASSWORD:}
+    driver-class-name: org.h2.Driver
+  sql:
+    init:
+      mode: always
+  cloud:
+    nacos:
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        file-extension: properties
+        refresh-enabled: true
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        register-enabled: ${NACOS_REGISTER_ENABLED:true}
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 2000
+  main:
+    allow-bean-definition-overriding: true
+server:
+  port: 8091
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+fixflow:
+  ticket:
+    diagnostic-fee: 60.00
+    default-labour: 180.00
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+logging:
+  level:
+    com.fixflow.ticket: INFO

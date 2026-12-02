@@ -1,0 +1,31 @@
+import http from './http'
+export const api = {
+  login: body => http.post('/service-customer/auth/login', body),
+  register: body => http.post('/service-customer/auth/register', body),
+  appliances: id => http.get(`/service-customer/customer/${id}/appliances`),
+  addresses: id => http.get(`/service-customer/customer/${id}/addresses`),
+  addAppliance: (id, body) => http.post(`/service-customer/customer/${id}/appliances`, body),
+  bookingPreview: params => http.get('/service-ticket/tickets/preview', { params }),
+  book: body => http.post('/service-ticket/tickets', body, { headers: { 'Idempotency-Key': body.idempotencyKey } }),
+  tickets: params => http.get('/service-ticket/tickets', { params }),
+  exceptions: () => http.get('/service-ticket/tickets/exceptions'),
+  ticket: id => http.get(`/service-ticket/tickets/${id}`),
+  dispatch: id => http.post(`/service-ticket/tickets/${id}/dispatch`),
+  checkIn: id => http.post(`/service-ticket/tickets/${id}/check-in`),
+  quote: (id, body) => http.post(`/service-ticket/tickets/${id}/quote`, body),
+  approve: (id, body) => http.post(`/service-ticket/tickets/${id}/approve`, body),
+  startRepair: id => http.post(`/service-ticket/tickets/${id}/start`),
+  complete: (id, body) => http.post(`/service-ticket/tickets/${id}/complete`, body),
+  close: id => http.post(`/service-ticket/tickets/${id}/close`),
+  cancel: (id, body) => http.post(`/service-ticket/tickets/${id}/cancel`, body),
+  retryBooking: id => http.post(`/service-ticket/tickets/${id}/retry-booking`),
+  rework: id => http.post(`/service-ticket/tickets/${id}/rework`),
+  slotBoard: date => http.get(`/service-tech/tech/slots/${date}`),
+  technicians: () => http.get(`/service-tech/tech`),
+  partQuote: code => http.get(`/service-parts/parts/quote/${code}`),
+  cacheProbe: code => http.get(`/service-parts/parts/cache/probe/${code}`),
+  loadBalanceProbe: count => http.get(`/service-ticket/tickets/governance/lb/${count}`),
+  fallbackProbe: fail => http.get(`/service-ticket/tickets/degrade/${fail}`),
+  changeMarkup: percent => http.put('/service-parts/admin/markup', { markupPercent: percent })
+}
+

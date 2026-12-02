@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: service-parts
+  datasource:
+    url: jdbc:h2:mem:fixflow_parts;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password: ${FIXFLOW_DB_PASSWORD:}
+    driver-class-name: org.h2.Driver
+  sql:
+    init:
+      mode: always
+  cache:
+    type: caffeine
+  config:
+    import: optional:nacos:fixflow-parts.properties?group=DEFAULT_GROUP&refreshEnabled=true
+  cloud:
+    nacos:
+      server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        file-extension: properties
+        refresh-enabled: true
+server:
+  port: 8074
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+fixflow:
+  parts:
+    markup-percent: 18.0
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

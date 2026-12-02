@@ -1,0 +1,16 @@
+package com.fixflow.customer.api;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.fixflow.common.api.ApiResponse; import com.fixflow.common.api.BusinessException; import com.fixflow.common.dto.Contracts.*;
+import com.fixflow.customer.mapper.*; import com.fixflow.customer.model.*; import com.fixflow.customer.service.CustomerService;
+import org.springframework.web.bind.annotation.*; import java.time.LocalDate; import java.util.List;
+
+@RestController @RequestMapping("/service-customer/customer")
+public class CustomerController {
+ private final CustomerAccountMapper accounts; private final CustomerAddressMapper addresses; private final ApplianceMapper appliances; private final CustomerService service;
+ public CustomerController(CustomerAccountMapper accounts,CustomerAddressMapper addresses,ApplianceMapper appliances,CustomerService service){this.accounts=accounts;this.addresses=addresses;this.appliances=appliances;this.service=service;}
+ @GetMapping("/{id}") public ApiResponse<AccountView> profile(@PathVariable long id,@RequestHeader(value="X-Account-Id",required=false) String caller,@RequestHeader(value="X-Role",required=false) String role,@RequestHeader(value="X-Internal-Key",required=false) String key){service.authorizeAccount(id,caller,role,key); CustomerAccount a=accounts.selectById(id); if(a==null) throw new BusinessException(40404,"Customer was not found."); return ApiResponse.ok(service.accountView(a));}
+ @GetMapping("/{id}/addresses") public ApiResponse<List<AddressView>> addresses(@PathVariable long id,@RequestHeader(value="X-Account-Id",required=false) String caller,@RequestHeader(value="X-Role",required=false) String role,@RequestHeader(value="X-Internal-Key",required=false) String key){service.authorizeAccount(id,caller,role,key);return ApiResponse.ok(addresses.selectList(new QueryWrapper<CustomerAddress>().eq("account_id",id).orderByAsc("id")).stream().map(service::addressView).toList());}
+ @GetMapping("/{id}/appliances") public ApiResponse<List<ApplianceView>> appliances(@PathVariable long id,@RequestHeader(value="X-Account-Id",required=false) String caller,@RequestHeader(value="X-Role",required=false) String role,@RequestHeader(value="X-Internal-Key",required=false) String key){service.authorizeAccount(id,caller,role,key); return ApiResponse.ok(appliances.forAccount(id).stream().map(service::applianceView).toList());}
+ @PostMapping("/{id}/appliances") public ApiResponse<ApplianceView> addAppliance(@PathVariable long id,@RequestHeader(value="X-Account-Id",required=false) String caller,@RequestBody ApplianceRegistration request){if(!Long.toString(id).equals(caller))throw new BusinessException(40301,"Only the account owner can register an appliance."); CustomerAddress address=addresses.selectById(request.addressId()); if(address==null||!address.getAccountId().equals(id))throw new BusinessException(40001,"Select an address on your account."); RegisteredAppliance a=new RegisteredAppliance();a.setAccountId(id);a.setAddressId(address.getId());a.setCategory(request.category());a.setBrand(request.brand());a.setModel(request.model());a.setSerialNumber(request.serialNumber());a.setInstallDate(LocalDate.now());appliances.insert(a);return ApiResponse.ok(service.applianceView(a));}
+}
