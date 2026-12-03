@@ -1,8 +1,8 @@
 # FixFlow verification report
 
-Date: 3 December 2026 (Asia/Shanghai)  
-Project: `C:\Users\yassi\Downloads\FixFlow`  
-Application: http://localhost:5173  
+Date: 3 December 2026 (Asia/Shanghai)
+Project: `C:\Users\yassi\Downloads\FixFlow`
+Application: http://localhost:5173
 Nacos console: http://localhost:8080
 
 The local academic application is running and its principal workflows pass the executed checks. This report does not claim perfect software or exhaustive testing.
