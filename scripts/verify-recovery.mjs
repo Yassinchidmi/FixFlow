@@ -1,0 +1,28 @@
+import http from 'node:http';
+import {spawn} from 'node:child_process';
+import {mkdirSync,writeFileSync,openSync} from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const root=process.cwd(), log=path.join(root,'logs');mkdirSync(log,{recursive:true});
+const internal='local-fixflow-internal-key-change-before-deployment';
+let drop=true,cleanupFail=true,committed=false,child,proxy;const evidence={};
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+const headers={'Content-Type':'application/json','X-Internal-Key':internal};
+async function call(port,url,body,extra={}){const r=await fetch(`http://127.0.0.1:${port}${url}`,{method:body===undefined?'GET':'POST',headers:{...headers,...extra},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(12000)});return r.json()}
+async function ok(port,url,body,extra){const r=await call(port,url,body,extra);assert.equal(r.code,0,`${url} ${r.message}`);return r.data}
+try{
+ proxy=http.createServer((req,res)=>{let body=[];req.on('data',x=>body.push(x));req.on('end',async()=>{try{const data=Buffer.concat(body);if(req.url.includes('/release-ticket/')&&cleanupFail){cleanupFail=false;res.writeHead(503,{'Content-Type':'application/json'});res.end(JSON.stringify({code:50301,message:'Injected cleanup outage',data:null}));return}const upstream=await fetch('http://127.0.0.1:8074'+req.url,{method:req.method,headers:{'Content-Type':'application/json','X-Internal-Key':internal},body:data.length?data:undefined});const text=await upstream.text();if(req.url.endsWith('/parts/reserve')&&drop){assert.equal(JSON.parse(text).code,0);committed=true;drop=false;req.socket.destroy();return}res.writeHead(upstream.status,{'Content-Type':'application/json'});res.end(text)}catch(e){res.writeHead(503);res.end()}})});
+ await new Promise(r=>proxy.listen(18074,'127.0.0.1',r));
+ const sql=path.join(log,'fault-id-range.sql');writeFileSync(sql,'ALTER TABLE repair_ticket ALTER COLUMN id RESTART WITH 8000000;');
+ child=spawn('java',['-Xms64m','-Xmx384m','-jar',path.join(root,'service-ticket/target/service-ticket-1.0.0.jar'),'--server.port=18091','--spring.cloud.nacos.discovery.register-enabled=false',`--spring.sql.init.data-locations=file:${sql.replaceAll('\\','/')}`,'--spring.cloud.openfeign.client.config.service-parts.url=http://127.0.0.1:18074','--spring.cloud.openfeign.client.config.service-customer.url=http://127.0.0.1:8071','--spring.cloud.openfeign.client.config.service-technician.url=http://127.0.0.1:8072'],{cwd:root,windowsHide:true,env:{...process.env,FIXFLOW_INTERNAL_KEY:internal,FIXFLOW_GATEWAY_KEY:'local-fixflow-gateway-key-change-before-deployment',FIXFLOW_JWT_SECRET:'local-fixflow-demo-signing-key-change-before-deployment-2026'},stdio:['ignore',openSync(path.join(log,'fault-ticket.log'),'w'),openSync(path.join(log,'fault-ticket-error.log'),'w')]});
+ let healthy=false;for(let i=0;i<90;i++){try{healthy=(await fetch('http://127.0.0.1:18091/actuator/health').then(r=>r.json())).status==='UP';if(healthy)break}catch{}await pause(1000)}assert.ok(healthy,'Isolated ticket instance failed startup');
+ const account=await ok(7000,'/service-customer/auth/register',{fullName:'Recovery Verification',phone:'17'+String(Date.now()).slice(-9),password:'FixFlow!23',zoneCode:'Zone A',postcode:'100001',addressLine:'Recovery Test Address'});const auth={Authorization:`Bearer ${account.token}`};
+ await ok(7000,`/service-customer/customer/${account.account.id}/demo-balance`,{amount:5000},auth);
+ const ads=await ok(7000,`/service-customer/customer/${account.account.id}/addresses`,undefined,auth);const app=await ok(7000,`/service-customer/customer/${account.account.id}/appliances`,{addressId:ads[0].id,category:'LAUNDRY',brand:'Recovery',model:'Lost response'},auth);
+ const date=new Date();date.setDate(date.getDate()+6);const day=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+ const local={'X-Account-Id':String(account.account.id),'X-Role':'CUSTOMER'};const preview=await ok(18091,`/service-ticket/tickets/preview?applianceId=${app.id}&date=${day}`,undefined,local);const c=preview.candidates[0],slot=c.openSlots[0];
+ const stockBefore=await ok(8074,'/service-parts/parts/stock/WASHER_PUMP');const request={applianceId:app.id,description:'Test recovery after committed reservation loses response',serviceDate:day,technicianId:c.technician.id,timeWindow:slot.window,idempotencyKey:'fault-'+Date.now()};
+ const failed=await call(18091,'/service-ticket/tickets',request,local);assert.equal(failed.code,50301);assert.ok(committed);assert.equal(cleanupFail,false);evidence.failedResponse=failed;
+ let rows;for(let i=0;i<20;i++){rows=await ok(18091,'/service-ticket/tickets',undefined,local);if(rows[0]?.state==='CANCELLED')break;await pause(1000)}assert.equal(rows[0].state,'CANCELLED');assert.deepEqual(await ok(8074,'/service-parts/parts/stock/WASHER_PUMP'),stockBefore);assert.equal((await ok(8072,`/service-tech/tech/slots/${day}`)).find(s=>s.id===slot.id).state,'OPEN');assert.equal((await ok(7000,`/service-customer/customer/${account.account.id}`,undefined,auth)).balance,5000);
+ evidence.result='PASS';evidence.ticketId=rows[0].id;evidence.checks=['Provider committed reservation, then proxy dropped response','First parts cleanup failed with 503','Scheduled retry cancelled pending draft','Stock, technician slot, and balance fully restored'];console.log(JSON.stringify(evidence,null,2));
+}catch(e){evidence.result='FAIL';evidence.error=e.stack;console.error(e);process.exitCode=1}finally{evidence.at=new Date().toISOString();writeFileSync(path.join(log,'fault-verification.json'),JSON.stringify(evidence,null,2));child?.kill();proxy?.closeAllConnections();proxy?.close()}

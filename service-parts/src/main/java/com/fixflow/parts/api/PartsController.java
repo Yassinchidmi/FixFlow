@@ -28,11 +28,18 @@ public class PartsController {
         this.cacheManager = cacheManager;
     }
 
+    @PostMapping("/parts/release-ticket/{id}") public ApiResponse<Integer> releaseTicket(@PathVariable long id,@RequestHeader(value="X-Internal-Key",required=false) String key){InternalAccess.require(key);return ApiResponse.ok(service.releaseTicket(id));}
+    @GetMapping("/parts") public ApiResponse<java.util.List<PartQuote>> catalog(){return ApiResponse.ok(service.catalog());}
+
+    @PostMapping("/admin/stock/{code}") public ApiResponse<Map<String,Object>> replenish(@PathVariable String code,@RequestHeader("X-Role") String role,@RequestBody Map<String,Integer> body){if(!java.util.Set.of("ADMIN","DISPATCHER").contains(role))throw new BusinessException(40301,"Only operations staff can receive stock.");return ApiResponse.ok(service.replenish(code,body.getOrDefault("quantity",0)));}
+
+    @PutMapping("/admin/catalog/{code}") public ApiResponse<PartQuote> price(@PathVariable String code,@RequestHeader("X-Role") String role,@RequestBody Map<String,BigDecimal> body){if(!"ADMIN".equals(role))throw new BusinessException(40301,"Only administrators can maintain prices.");service.updatePrice(code,body.get("basePrice"));Cache cache=cacheManager.getCache("part-pricing");if(cache!=null)cache.clear();return ApiResponse.ok(service.quote(code));}
+
     @GetMapping("/parts/quote/{code}")
     public ApiResponse<PartQuote> quote(@PathVariable String code) {
-        PartQuote quote = service.quote(code);
         Cache cache = cacheManager.getCache("part-pricing");
-        boolean hit = cache != null && cache.get(code + ":" + quote.markupPercent()) != null;
+        boolean hit = cache != null && cache.get(code + ":" + service.currentMarkup()) != null;
+        PartQuote quote = service.quote(code);
         org.slf4j.LoggerFactory.getLogger(getClass()).info("PART_QUOTE_CACHE code={} hit={}", code, hit);
         return ApiResponse.ok(quote);
     }

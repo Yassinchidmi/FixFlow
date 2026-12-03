@@ -5,11 +5,11 @@ Each service creates its own schema on startup with its bundled `schema.sql`. My
 | Service | Tables | Storage |
 | --- | --- | --- |
 | Customer | `customer_account`, `customer_address`, `registered_appliance`, `authorisation` | H2 memory; BCrypt password hashes |
-| Technician | `technician`, `dispatch_slot` | H2 file at `./data/fixflow_technician`; the two local instances share it with H2 `AUTO_SERVER` |
+| Technician | `technician`, `dispatch_slot` | H2 file in `data/session-<timestamp>/fixflow_technician`; the two local instances share it with H2 `AUTO_SERVER` |
 | Parts | `part_item`, `part_reservation` | H2 memory |
-| Ticket | `repair_ticket`, `ticket_event`, `ticket_invoice` | H2 memory |
+| Ticket | `repair_ticket`, `ticket_event`, `ticket_invoice`, `technician_settlement` | H2 memory |
 
-The ticket table has unique ticket number, idempotency key, and nullable `active_appliance_id` constraints. The active appliance value is cleared on close/cancel so a later repair may be booked. The technician slot table has a unique `(technician_id, work_date, time_window)` key. Parts stock changes use conditional SQL updates so concurrent reservations cannot drive available stock below zero.
+The ticket table has unique ticket number, idempotency key, and nullable `active_appliance_id` constraints. The active appliance value is cleared on invoice/close/cancel/rejection so a later repair may be booked. The technician slot table has a unique `(technician_id, work_date, time_window)` key. Parts stock changes use conditional SQL updates so concurrent reservations cannot drive available stock below zero.
 
 ## Seeds
 
@@ -28,4 +28,6 @@ The ticket table has unique ticket number, idempotency key, and nullable `active
 
 All seeded passwords are `FixFlow!23`. The parts list and test balances are simulated academic data only. The initial price markup is 18% and is held in service configuration with Nacos refresh support.
 
-Customer, parts, and ticket stores reset when their corresponding service process is restarted because they use H2 memory. Technician schedule state persists between local runs so both replicas see the same slot locks. Stop the services before manually clearing only the generated `data\fixflow_technician*` H2 files if a fully fresh schedule is needed; do not remove files while a service is running.
+Customer, parts and ticket data reset when their processes restart. Use a full demo restart for consistency. Each full start creates a new shared technician directory and records it in run/data-directory.txt. Older directories and the original database are preserved. Do not delete any database while a service is running.
+
+Technician scheduling extends the next 15 days on startup and nightly. Catalog edits/receipts last for the parts-service session. Nacos markup persists independently and can override the default 18 percent on later startup.

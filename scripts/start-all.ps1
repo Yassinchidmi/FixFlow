@@ -10,6 +10,12 @@ $env:FIXFLOW_JWT_SECRET = 'local-fixflow-demo-signing-key-change-before-deployme
 $env:FIXFLOW_GATEWAY_KEY = 'local-fixflow-gateway-key-change-before-deployment'
 $env:FIXFLOW_INTERNAL_KEY = 'local-fixflow-internal-key-change-before-deployment'
 $env:NACOS_SERVER_ADDR = '127.0.0.1:8848'
+# The other business services are in memory; use a fresh shared technician store
+# for each complete demo start, preserving all earlier stores and the original DB.
+$sessionName = 'session-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+$env:FIXFLOW_DATA_DIR = (Join-Path $root "data\$sessionName").Replace('\','/')
+New-Item -ItemType Directory -Force -Path $env:FIXFLOW_DATA_DIR | Out-Null
+Set-Content -LiteralPath (Join-Path $runDir 'data-directory.txt') -Value $env:FIXFLOW_DATA_DIR -Encoding ascii
 
 if (-not $SkipNacos) { & (Join-Path $PSScriptRoot 'start-nacos.ps1') }
 
@@ -20,7 +26,7 @@ function Start-FixFlowService([string]$Name, [int]$Port, [string]$JarName) {
   if ($busy) { throw "Port $Port is already in use. Stop the other process before starting FixFlow." }
   $stdout = Join-Path $logDir "$JarName-$Port.log"
   $stderr = Join-Path $logDir "$JarName-$Port-error.log"
-  $process = Start-Process -FilePath 'java' -ArgumentList @("-Dserver.port=$Port", '-jar', $jar) -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+  $process = Start-Process -FilePath 'java' -ArgumentList @("-Xms64m", "-Xmx384m", "-Dserver.port=$Port", "-Dspring.cloud.nacos.discovery.ip=127.0.0.1", '-jar', "`"$jar`"") -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
   Set-Content -LiteralPath (Join-Path $runDir "$JarName-$Port.pid") -Value $process.Id -Encoding ascii
   Write-Host "Started $JarName on port $Port (PID $($process.Id))."
 }
@@ -29,12 +35,14 @@ function Wait-FixFlowHealth([int]$Port) {
   $uri = "http://127.0.0.1:$Port/actuator/health"
   for ($i = 0; $i -lt $HealthTimeoutSeconds; $i += 3) {
     Start-Sleep -Seconds 3
+    $pidFile = Get-ChildItem -LiteralPath $runDir -Filter "service-*-$Port.pid" | Select-Object -First 1
+    if ($pidFile -and -not (Get-Process -Id ([int](Get-Content $pidFile.FullName)) -ErrorAction SilentlyContinue)) { throw "Service on port $Port exited. Check logs\service-*-$Port*.log." }
     try {
       $response = Invoke-RestMethod -Uri $uri -TimeoutSec 2
       if ($response.status -eq 'UP') { Write-Host "Healthy: $uri"; return }
     } catch { }
   }
-  throw "Service on port $Port did not become healthy. Check logs\$(Split-Path $uri -Leaf)."
+  throw "Service on port $Port did not become healthy. Check logs\service-*-$Port*.log."
 }
 
 $services = @(

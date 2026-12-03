@@ -18,3 +18,9 @@ The Vite dev server is at `http://localhost:5173`. It proxies `/api` calls to th
 The sign-in demo chips autofill a seeded account. The booking flow loads appliances, prices, certified candidates, and time slots from the gateway; submitting creates a real ticket request. Dispatch, ticket lifecycle, exception, cache, and config controls call corresponding backend operations.
 
 The global design tokens and breakpoints are in `src/assets/style.css`. On small screens the sidebar becomes a mobile navigation bar and wide operational tables use card presentations.
+
+## Current verification
+
+The production build and nine browser workflows passed on 3 December 2026. Six viewport widths include 320px and landscape. Run npm run test:ui for the main suite and node tests/verify-admin.cjs for statements, settlement and maintenance dialogs. Use fresh backend data before the full suite.
+
+The profile dropdown exposes Statements & administration. Accounts see only their invoices; technician statements show assigned jobs. Registration, address creation, demo credit, appliance creation, rescheduling and stock receipts all call the backend.

@@ -8,11 +8,11 @@ import { ArrowRight, Calendar, Clock, Refresh, Search, CircleCheck, Setting, War
 
 const auth=useAuthStore(),router=useRouter(),loading=ref(false),governanceOpen=ref(false),probeBusy=ref(false),markupBusy=ref(false)
 const tickets=ref([]),slotRows=ref([]),technicians=ref([]),error=ref(''),probe=ref(null)
-const today=new Date().toISOString().slice(0,10)
+const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
 const filters=reactive({search:'',state:'',date:today})
 const role=computed(()=>auth.user?.role||'CUSTOMER'),isOps=computed(()=>['DISPATCHER','ADMIN'].includes(role.value)),isAdmin=computed(()=>role.value==='ADMIN')
 const activeCount=computed(()=>tickets.value.filter(t=>!['CLOSED','CANCELLED','REJECTED','INVOICED'].includes(t.state)).length)
-const scheduledCount=computed(()=>tickets.value.filter(t=>t.state==='SCHEDULED').length)
+const scheduledCount=computed(()=>tickets.value.filter(t=>t.state==='SCHEDULED'&&t.serviceDate===filters.date).length)
 const exceptionCount=computed(()=>tickets.value.filter(t=>['AWAITING_PARTS','APPROVAL_PENDING'].includes(t.state)||t.slaBreached).length)
 const openSlots=computed(()=>slotRows.value.filter(s=>s.state==='OPEN').length)
 const groups=computed(()=>technicians.value.map(tech=>({tech,slots:slotRows.value.filter(slot=>slot.technicianId===tech.id)})))
@@ -23,7 +23,7 @@ function statusClass(s){return (s||'').toLowerCase().replaceAll('_','-')}
 async function refresh(){loading.value=true;error.value='';try{const params={search:filters.search||undefined,state:filters.state||undefined};const [rows,slots,staff]=await Promise.all([api.tickets(params),api.slotBoard(filters.date),api.technicians()]);tickets.value=rows||[];slotRows.value=slots||[];technicians.value=staff||[]}catch(e){error.value=e.message}finally{loading.value=false}}
 async function dispatchTicket(ticket){try{await ElMessageBox.confirm(`Dispatch ${ticket.ticketNumber} to ${ticket.technicianName}?`, 'Confirm dispatch', {confirmButtonText:'Dispatch visit',cancelButtonText:'Keep scheduled',type:'info'});await api.dispatch(ticket.id);ElMessage.success('Technician dispatched.');await refresh()}catch(e){if(e!=='cancel'&&e!=='close')ElMessage.error(e.message)}}
 async function openTicket(slot){if(slot.ticketId)router.push(`/tickets/${slot.ticketId}`)}
-async function runProbe(kind){probeBusy.value=true;probe.value=null;try{probe.value=kind==='lb'?await api.loadBalanceProbe(8):kind==='fallback'?await api.fallbackProbe(true):await api.cacheProbe('FRIDGE_COMPRESSOR');ElMessage.success(kind==='lb'?'Load balancer probe completed.':kind==='fallback'?'Sentinel fallback returned safely.':'Quote cache probe completed.')}catch(e){ElMessage.error(e.message)}finally{probeBusy.value=false}}
+async function runProbe(kind){probeBusy.value=true;probe.value=null;try{probe.value=kind==='lb'?await api.loadBalanceProbe(8):kind==='fallback'?await api.fallbackProbe(true):await api.cacheProbe('FRIDGE_COMPRESSOR');if(kind==='cache')probe.value={capability:'Spring Cache',observations:[probe.value.cacheHitBeforeProbe?'Cache hit':'Cache warmed',`TTL ${probe.value.ttlSeconds}s`],message:'Repeated part pricing is cached; stock is always read live.'};ElMessage.success(kind==='lb'?'Load balancer probe completed.':kind==='fallback'?'Sentinel fallback returned safely.':'Quote cache probe completed.')}catch(e){ElMessage.error(e.message)}finally{probeBusy.value=false}}
 async function updateMarkup(){markupBusy.value=true;try{const result=await api.changeMarkup(Number(markup.value));ElMessage.success(result.message);probe.value={capability:'Nacos Config',observations:[`Markup ${result.markupPercent}%`],message:'Published to Nacos. The next quote uses the refreshed value.'}}catch(e){ElMessage.error(e.message)}finally{markupBusy.value=false}}
 const markup=ref(18)
 watch(()=>filters.date,()=>refresh())
@@ -35,7 +35,7 @@ onMounted(refresh)
     <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" class="inline-alert" />
     <section class="metrics-grid">
       <div class="metric-card surface-card"><span class="metric-icon metric-navy"><el-icon><Box /></el-icon></span><div><small>Open tickets</small><b>{{ activeCount }}</b><span class="metric-note">Across active work stages</span></div></div>
-      <div class="metric-card surface-card"><span class="metric-icon metric-teal"><el-icon><Calendar /></el-icon></span><div><small>Scheduled today</small><b>{{ scheduledCount }}</b><span class="metric-note">Ready for technician dispatch</span></div></div>
+      <div class="metric-card surface-card"><span class="metric-icon metric-teal"><el-icon><Calendar /></el-icon></span><div><small>Scheduled on selected date</small><b>{{ scheduledCount }}</b><span class="metric-note">Ready for technician dispatch</span></div></div>
       <div class="metric-card surface-card"><span class="metric-icon metric-amber"><el-icon><Warning /></el-icon></span><div><small>Needs attention</small><b>{{ exceptionCount }}</b><span class="metric-note">Parts, approvals, or SLA</span></div></div>
       <div class="metric-card surface-card"><span class="metric-icon metric-blue"><el-icon><CircleCheck /></el-icon></span><div><small>Open visit windows</small><b>{{ openSlots }}</b><span class="metric-note">Across {{ technicians.length }} technicians</span></div></div>
     </section>
@@ -59,7 +59,7 @@ onMounted(refresh)
         </el-table></div>
         <div class="mobile-ticket-list"><button v-for="row in tickets" :key="row.id" class="mobile-ticket-card" @click="router.push(`/tickets/${row.id}`)"><div class="mobile-ticket-top"><b>{{ row.ticketNumber }}</b><span class="status-pill" :class="statusClass(row.state)"><i></i>{{ row.state?.replaceAll('_',' ') }}</span></div><p>{{ row.customerName }} · {{ row.appliance }}</p><div><span>{{ shortDate(row.serviceDate) }} · {{ row.timeWindow||'Window pending' }}</span><b>{{ money(row.estimate) }}</b></div><el-button v-if="isOps&&row.state==='SCHEDULED'" size="small" type="primary" @click.stop="dispatchTicket(row)">Dispatch</el-button></button></div>
       </template>
-      <el-empty v-else description="No tickets match these filters." :image-size="90"><el-button v-if="!isOps" type="primary" @click="router.push('/booking')">Book a repair visit</el-button></el-empty>
+      <el-empty v-else description="No tickets match these filters." :image-size="90"><el-button v-if="['CUSTOMER','PROPERTY_MANAGER'].includes(role)" type="primary" @click="router.push('/booking')">Book a repair visit</el-button></el-empty>
     </section>
     <el-drawer v-model="governanceOpen" title="Governance lab" direction="rtl" size="min(480px, 94vw)" class="fixflow-drawer">
       <div class="governance-intro"><span class="governance-mark"><el-icon><CircleCheck /></el-icon></span><div><b>Live platform checks</b><p>Each probe runs against a real FixFlow service through Nacos discovery and the gateway.</p></div></div>

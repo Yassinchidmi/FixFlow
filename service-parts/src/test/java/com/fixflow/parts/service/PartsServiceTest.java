@@ -37,7 +37,7 @@ class PartsServiceTest {
         updateCalls = 0;
 
         PartItemMapper items = proxy(PartItemMapper.class, (method, args) -> switch (method) {
-            case "byCode" -> currentItem;
+            case "byCode", "locked" -> currentItem;
             case "reserveStock" -> { reserveCalls++; yield reserveResult; }
             case "releaseStock" -> { releaseCalls++; yield 1; }
             case "consumeStock" -> 1;

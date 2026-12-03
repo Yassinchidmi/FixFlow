@@ -20,12 +20,8 @@ From PowerShell in this folder:
 ```powershell
 Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process
 .\scripts\build.ps1
-Set-Location .\front-end
-npm.cmd install
-Set-Location ..
 .\scripts\install-nacos.ps1
-.\scripts\start-all.ps1
-.\scripts\start-frontend.ps1
+.\scripts\run-demo.ps1
 ```
 
 Nacos 3.0.3 is about 196 MB. If the automatic download is slow, use the [official Nacos 3.0.3 ZIP](https://github.com/alibaba/nacos/releases/download/3.0.3/nacos-server-3.0.3.zip). Save it as `tools\nacos-server-3.0.3.full.zip`; this preserves any partial `tools\nacos-server-3.0.3.zip`. Then rerun `.\scripts\install-nacos.ps1`. The installer checks the completed file size against the official GitHub release and uses it for extraction. The automatic path can resume the partial `.zip` with `curl.exe`.
@@ -34,7 +30,7 @@ Allow up to a few minutes for the first start while Nacos and the Spring service
 
 | Component | Port | Local address |
 | --- | ---: | --- |
-| Nacos | 8848 | http://localhost:8848/nacos |
+| Nacos API / console | 8848 / 8080 | http://localhost:8080 |
 | API Gateway | 7000 | http://localhost:7000 |
 | Customer | 8071 | Internal service |
 | Technician instances | 8072, 8073 | Internal service, shared local slot store |
@@ -75,3 +71,13 @@ Read the [architecture](docs/architecture.md), [API guide](docs/api.md), [testin
 ## Local security note
 
 The Windows scripts set fixed development-only JWT and internal-service keys so the demo starts with no manual configuration. They are not production credentials. Change them before exposing any service outside localhost. For manual startup, set the same `FIXFLOW_JWT_SECRET`, `FIXFLOW_GATEWAY_KEY`, and `FIXFLOW_INTERNAL_KEY` in every service and the gateway process.
+
+## Current verification and workspace tools
+
+Integrated verification on 3 December 2026 passed: 8 JUnit tests, 36 API acceptance checks, 9 browser workflows at six viewport sizes, administration UI checks, and a live lost-response recovery test. See `docs/verification-report.md` for evidence and limits.
+
+Restart fresh demonstration data with `.\scripts\run-demo.ps1 -Restart`. Add `-Rebuild` to compile and test first. The build script runs Maven tests and the frontend production build. A full start creates a fresh shared technician directory; previous directories remain intact.
+
+Profile menu → **Statements & administration** shows monthly invoices. Technicians see only their jobs. Administrators can acknowledge simulated gross-labour settlement and maintain catalog prices, certifications and zones. Held parts retain their agreed prices. SLA tiers remain fixed at 4 / 24 / 48 hours.
+
+Nacos console: `http://localhost:8080`. On this laptop its local admin was initialized as `nacos` / `FixFlowNacos!23`. A fresh Nacos installation asks you to initialize a password; choose and save your own. This console account is separate from application accounts.

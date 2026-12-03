@@ -8,7 +8,7 @@ import ExceptionQueue from './pages/ExceptionQueue.vue'
 
 const routes = [
   { path: '/sign-in', name: 'sign-in', component: SignIn, meta: { guest: true } },
-  { path: '/', redirect: () => localStorage.getItem('fixflow.user') && ['DISPATCHER','ADMIN'].includes(JSON.parse(localStorage.getItem('fixflow.user')).role) ? '/dispatch' : '/booking' },
+  { path: '/', redirect: () => ['DISPATCHER','ADMIN','TECHNICIAN'].includes(useAuthStore().user?.role) ? '/dispatch' : '/booking' },
   { path: '/booking', name: 'booking', component: Booking, meta: { roles: ['CUSTOMER','PROPERTY_MANAGER','DISPATCHER','ADMIN'] } },
   { path: '/dispatch', name: 'dispatch', component: DispatchBoard, meta: { roles: ['DISPATCHER','ADMIN','TECHNICIAN','CUSTOMER','PROPERTY_MANAGER'] } },
   { path: '/tickets/:id', name: 'ticket', component: TicketDetail, props: true },
@@ -18,9 +18,10 @@ const routes = [
 const router = createRouter({ history: createWebHistory(), routes })
 router.beforeEach(to => {
   const auth = useAuthStore()
-  if (to.meta.guest) return auth.signedIn ? (['DISPATCHER','ADMIN'].includes(auth.user?.role) ? '/dispatch' : '/booking') : true
+  if (!localStorage.getItem('fixflow.token') && auth.signedIn) auth.signOut()
+  if (to.meta.guest) return auth.signedIn ? (['DISPATCHER','ADMIN','TECHNICIAN'].includes(auth.user?.role) ? '/dispatch' : '/booking') : true
   if (!auth.signedIn) return { name: 'sign-in', query: { next: to.fullPath } }
-  if (to.meta.roles && !to.meta.roles.includes(auth.user?.role)) return ['DISPATCHER','ADMIN'].includes(auth.user?.role) ? '/dispatch' : '/booking'
+  if (to.meta.roles && !to.meta.roles.includes(auth.user?.role)) return ['DISPATCHER','ADMIN','TECHNICIAN'].includes(auth.user?.role) ? '/dispatch' : '/booking'
   return true
 })
 export default router

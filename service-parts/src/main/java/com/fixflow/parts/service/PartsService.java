@@ -43,6 +43,11 @@ public class PartsService {
                 item.getAvailableStock() == 0 ? LocalDate.now().plusDays(5) : null);
     }
 
+    @Transactional
+    public void updatePrice(String code,BigDecimal price) {
+        if(price==null||price.signum()<0||price.compareTo(new BigDecimal("1000000"))>0||price.scale()>2)throw new BusinessException(40001,"Enter a base price from 0 to 1,000,000 with at most two decimals.");
+        PartItem item=items.locked(code);if(item==null)throw new BusinessException(40404,"Spare part was not found.");item.setBasePrice(price);items.updateById(item);
+    }
     public BigDecimal currentMarkup() {
         return markup;
     }
@@ -52,6 +57,7 @@ public class PartsService {
         if (command.quantity() < 1) {
             throw new BusinessException(40001, "Reservation quantity must be at least one.");
         }
+        if(items.locked(command.code())==null)throw new BusinessException(40404,"Spare part was not found.");
         PartReservation row = reservations.forTicket(command.ticketId(), command.code());
         if (row != null && "RESERVED".equals(row.getState())) {
             return view(row);
@@ -123,6 +129,11 @@ public class PartsService {
         return view(row);
     }
 
+    @Transactional public int releaseTicket(long ticketId){int count=0;for(PartReservation row:reservations.selectList(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<PartReservation>().eq("ticket_id",ticketId).eq("state","RESERVED").orderByAsc("part_code"))){release(new ReservationAction(row.getId(),ticketId,"RELEASE"));count++;}return count;}
+    public java.util.List<PartQuote> catalog(){return items.selectList(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<PartItem>().orderByAsc("code")).stream().map(i->quote(i.getCode())).toList();}
+
+    @Transactional public Map<String,Object> replenish(String code,int quantity){if(quantity<1||quantity>1000)throw new BusinessException(40001,"Receive between 1 and 1000 units.");if(items.locked(code)==null)throw new BusinessException(40404,"Part not found.");items.update(null,new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<PartItem>().eq("code",code).setSql("available_stock=available_stock+"+quantity));return stock(code);}
+
     public Map<String, Object> stock(String code) {
         PartItem item = requireItem(code);
         return Map.of("code", item.getCode(), "name", item.getName(), "available", item.getAvailableStock(),
@@ -142,7 +153,8 @@ public class PartsService {
         if (row == null || row.getTicketId() != action.ticketId()) {
             throw new BusinessException(40404, "Part reservation was not found.");
         }
-        return row;
+        items.locked(row.getPartCode());
+        return reservations.selectById(action.reservationId());
     }
 
     private ReservationView view(PartReservation row) {

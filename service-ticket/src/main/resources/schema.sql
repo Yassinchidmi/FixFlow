@@ -10,3 +10,5 @@ CREATE INDEX IF NOT EXISTS idx_ticket_event_ticket ON ticket_event(ticket_id,cre
 CREATE TABLE IF NOT EXISTS ticket_invoice (
  id BIGINT AUTO_INCREMENT PRIMARY KEY, ticket_id BIGINT NOT NULL UNIQUE, diagnostic_fee DECIMAL(12,2) NOT NULL, labour DECIMAL(12,2) NOT NULL, parts DECIMAL(12,2) NOT NULL, credit DECIMAL(12,2) NOT NULL, total DECIMAL(12,2) NOT NULL, warranty_until DATE NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS technician_settlement (ticket_id BIGINT PRIMARY KEY, technician_id BIGINT NOT NULL, amount DECIMAL(12,2) NOT NULL, acknowledged_by BIGINT NOT NULL, acknowledged_at TIMESTAMP NOT NULL);

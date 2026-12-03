@@ -38,14 +38,15 @@ public final class Contracts {
     public record ReservationView(long id, String code, long ticketId, int quantity, String state, String warehouse, BigDecimal unitPrice) {}
     public record ReservationAction(long reservationId, long ticketId, String action) {}
 
-    public record BookingRequest(long applianceId, String faultCode, String description, String priority, LocalDate serviceDate, String timeWindow, long technicianId, String partCode, String idempotencyKey, BigDecimal priceCap, Long reworkParentId) {}
+    public record BookingRequest(long applianceId, String faultCode, String description, String priority, LocalDate serviceDate, String timeWindow, long technicianId, String partCode, String idempotencyKey, BigDecimal priceCap, Long reworkParentId, Long customerId) {}
     public record TicketCreated(long id, String state, String message, BigDecimal estimatedTotal, LocalDateTime slaDeadline) {}
     public record TicketRow(long id, String ticketNumber, String customerName, String appliance, String zoneCode, String technicianName, LocalDate serviceDate, String timeWindow, String priority, String state, BigDecimal estimate, LocalDateTime slaDeadline, boolean slaBreached) {}
     public record TimelineEvent(String state, String label, String note, LocalDateTime at, String actor) {}
     public record InvoiceView(long id, long ticketId, BigDecimal diagnosticFee, BigDecimal labour, BigDecimal parts, BigDecimal credit, BigDecimal total, LocalDate warrantyUntil) {}
-    public record TicketDetail(long id, String ticketNumber, long customerId, String customerName, String phoneMasked, AddressView address, ApplianceView appliance, TechnicianView technician, SlotView slot, PartQuote part, ReservationView reservation, String state, String priority, String faultCode, String description, String diagnosis, BigDecimal diagnosticFee, BigDecimal estimate, BigDecimal quote, BigDecimal priceCap, BigDecimal cancellationFee, LocalDateTime slaDeadline, LocalDateTime dispatchAt, LocalDateTime completedAt, Long reworkParentId, HoldView authorization, InvoiceView invoice, List<TimelineEvent> timeline) {}
+    public record TicketDetail(long id, String ticketNumber, long customerId, String customerName, String phoneMasked, AddressView address, ApplianceView appliance, TechnicianView technician, SlotView slot, PartQuote part, ReservationView reservation, String state, String priority, String faultCode, String description, String diagnosis, BigDecimal diagnosticFee, BigDecimal estimate, BigDecimal quote, BigDecimal priceCap, BigDecimal cancellationFee, LocalDateTime slaDeadline, LocalDateTime dispatchAt, LocalDateTime completedAt, Long reworkParentId, HoldView authorization, InvoiceView invoice, List<TimelineEvent> timeline, LocalDate serviceDate, String timeWindow, BigDecimal labourAmount, String failureMessage) {}
     public record DiagnosisRequest(String diagnosis, BigDecimal labour, String partCode) {}
     public record ApprovalRequest(boolean approved, String reason) {}
+    public record RescheduleRequest(LocalDate serviceDate, long technicianId, String timeWindow) {}
     public record CompletionRequest(BigDecimal labour, String workSummary) {}
     public record CancellationResult(long ticketId, String state, BigDecimal fee, String message) {}
 }

@@ -1,3 +1,4 @@
+param([switch]$KeepNacos)
 $ErrorActionPreference = 'Continue'
 $root = [System.IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot)).TrimEnd('\')
 $runDir = Join-Path $root 'run'
@@ -15,8 +16,7 @@ if (Test-Path $runDir) {
     Remove-Item -LiteralPath $file.FullName -Force
   }
 }
-$shutdown = Join-Path $root 'tools\nacos-server-3.0.3\bin\shutdown.cmd'
-if ((Test-Path $shutdown) -and (Test-NetConnection 127.0.0.1 -Port 8848 -InformationLevel Quiet -WarningAction SilentlyContinue)) {
-  Start-Process -FilePath 'cmd.exe' -ArgumentList @('/c', "`"$shutdown`"") -WorkingDirectory (Split-Path -Parent $shutdown) -WindowStyle Hidden -Wait | Out-Null
-  Write-Host 'Stopped local Nacos.'
+if (-not $KeepNacos) {
+  $nacosRoot = Join-Path $root 'tools\nacos-server-3.0.3'
+  Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($nacosRoot) -and $_.CommandLine.Contains('nacos-server.jar') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force; Write-Host "Stopped project Nacos process $($_.ProcessId)." }
 }

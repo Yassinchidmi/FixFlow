@@ -41,7 +41,7 @@ Reservation, confirmation, release, and consume endpoints under `/service-parts/
 | Method | Path | Purpose / expected role |
 | --- | --- | --- |
 | `GET` | `/service-ticket/tickets/preview?applianceId=1&date=YYYY-MM-DD&priority=STANDARD` | Customer booking estimate and available candidates |
-| `POST` | `/service-ticket/tickets` | Customer/property manager booking; requires `Idempotency-Key` header or body key |
+| `POST` | `/service-ticket/tickets` | Customer/property manager booking; accepts `idempotencyKey` in JSON; duplicates return the original ticket |
 | `GET` | `/service-ticket/tickets?state=SCHEDULED&search=FF-` | Customer's own, assigned tech's, or operations list |
 | `GET` | `/service-ticket/tickets/exceptions` | Dispatcher/admin exception queue |
 | `GET` | `/service-ticket/tickets/{id}` | Owner, assigned technician, dispatcher, or admin detail |
@@ -63,3 +63,23 @@ Ticket mutations enforce roles and allowed prior states in the ticket service. A
 ## Health and local service addresses
 
 Each Spring service exposes `/actuator/health` on its service port. Browser API calls should use the gateway rather than calling a provider directly. Internal Feign calls carry the shared service key; the gateway strips untrusted identity/internal-key headers from browser requests and rebuilds identity from the JWT.
+
+## Additional operations
+
+| Method | Path | Body / role |
+| --- | --- | --- |
+| GET | /service-customer/customer | Operations customer directory |
+| POST | /service-customer/customer/{id}/addresses | {line, zoneCode, postcode}; owner/operations |
+| POST | /service-customer/customer/{id}/demo-balance | {amount}; simulated credit |
+| GET | /service-customer/auth/ledger/{id} | Authorized payment activity |
+| GET | /service-parts/parts | Live catalog |
+| POST | /service-parts/admin/stock/{code} | {quantity}; dispatcher/admin |
+| PUT | /service-parts/admin/catalog/{code} | {basePrice}; admin |
+| PUT | /service-tech/tech/{id}/skills | {zones, certifications}; admin |
+| POST | /service-ticket/tickets/{id}/reschedule | {serviceDate, technicianId, timeWindow}; owner/ops |
+| GET | /service-ticket/reports/monthly?month=YYYY-MM | Own or assigned invoices; operations sees all |
+| POST | /service-ticket/reports/settle/{ticketId} | Admin simulated gross-labour acknowledgement |
+
+Operations can pass customerId in preview/booking to act for a customer. Other roles cannot impersonate accounts. All dates use ISO YYYY-MM-DD regardless of browser locale.
+
+Cleanup-by-ticket endpoints under /service-parts/parts/release-ticket/{id} and /service-tech/tech/slots/release-ticket/{id} are internal only. They cover lost responses before the orchestrator learns resource IDs.
