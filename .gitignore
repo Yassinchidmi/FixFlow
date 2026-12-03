@@ -6,3 +6,7 @@ run/
 data/
 tools/
 *.log
+.idea/
+.env
+.env.local
+.env.*.local

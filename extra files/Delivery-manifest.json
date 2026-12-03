@@ -1,0 +1,22 @@
+{
+  "FixFlow_Source.zip": {
+    "bytes": 260658,
+    "sha256": "6cd6b462811ee4dd118a90bba2604586046b74ef2118aef0bb85d8b3b3ff9f61"
+  },
+  "FixFlow_Review_Deck.pptx": {
+    "bytes": 204774,
+    "sha256": "9a654a2cafdbd22a5ee09684d87766a9886346e44723d13a9b57cb0d30ffc8a2"
+  },
+  "FixFlow_Demo.mp4": {
+    "bytes": 17164288,
+    "sha256": "93a87685f39855f17792e4729c010ac7f8cafe85f0d6073fbaff42369a0bea01"
+  },
+  "FixFlow_Verification_Report.md": {
+    "bytes": 6281,
+    "sha256": "cf2b29b30b55b81f3ab4762c257724803ff8d8589f4777a29744ec6dfa6875c1"
+  },
+  "FixFlow_Verification_Evidence.zip": {
+    "bytes": 6455680,
+    "sha256": "70c50d4bdb85c0bee52ea1d6a098f6f838675bb9855c196863f8887e0aa59ce0"
+  }
+}
