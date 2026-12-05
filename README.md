@@ -2,6 +2,8 @@
 
 FixFlow is a local, multi-service repair booking and dispatch demonstration. It includes a Vue 3 console and independently runnable Spring Boot services for customer accounts, technician capacity, parts, tickets, and the API gateway.
 
+The console now includes an English / 中文 selector and a floating customer AI assistant. AI guidance uses an optional server-side Gemini key; booking and ticket lookup work without one. See [setup, demonstration, scope and verification](docs/ai-assistant-i18n.md).
+
 ## Stack and version decisions
 
 - Java 21, Maven, Spring Boot 3.5.0, Spring Cloud 2025.0.0, Spring Cloud Alibaba 2025.0.0.0

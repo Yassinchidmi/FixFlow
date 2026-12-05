@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import axios from 'axios'
 import router from '../router'
 
@@ -10,7 +11,7 @@ http.interceptors.request.use(config => {
 http.interceptors.response.use(response => {
   const body = response.data
   if (body && typeof body.code === 'number' && body.code !== 0) {
-    const error = new Error(body.message || 'The request could not be completed.')
+    const error = new Error(tr(body.message || 'The request could not be completed.'))
     error.code = body.code
     error.data = body.data
     throw error
@@ -22,7 +23,7 @@ http.interceptors.response.use(response => {
     localStorage.removeItem('fixflow.user')
     if (router.currentRoute.value.name !== 'sign-in') router.push({ name: 'sign-in' })
   }
-  error.message = error.response?.data?.message || error.message || 'The service is unavailable. Try again.'
+  error.message = tr(error.response?.data?.message || error.message || 'The service is unavailable. Try again.')
   return Promise.reject(error)
 })
 export default http
