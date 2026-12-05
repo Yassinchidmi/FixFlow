@@ -35,7 +35,7 @@ public class AssistantService {
         this.mapper=mapper; this.client=client; this.key=key; this.endpoint=endpoint; this.clock=clock; this.timeout=timeout;
     }
     private static URI providerUri() {
-        String model = System.getenv().getOrDefault("FIXFLOW_AI_MODEL", "gemini-2.5-flash-lite");
+        String model = System.getenv().getOrDefault("FIXFLOW_AI_MODEL", "gemini-3.5-flash-lite");
         if (!model.matches("gemini-[a-zA-Z0-9.-]{1,80}")) throw new IllegalArgumentException("Invalid FIXFLOW_AI_MODEL");
         return URI.create("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent");
     }

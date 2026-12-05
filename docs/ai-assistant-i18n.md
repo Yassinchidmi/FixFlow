@@ -20,6 +20,8 @@ Checked official documentation on **2026-12-05**:
 - [Supported regions](https://ai.google.dev/gemini-api/docs/available-regions): availability must be checked for the deploying account and location. Mainland China was absent from the retrieved list. A Chinese UI does not imply Gemini availability in China. Do not rely on this provider for a mainland-China deployment without an eligible supported deployment arrangement.
 - [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits) describes model-dependent quotas and per-account free-model allowances, adding another provider/privacy boundary. It was considered but not added. The Groq limits page returned HTTP 403 during research, so its free allocation was not treated as verified.
 
+A subsequent live setup on 2026-12-05 returned HTTP 404 for `gemini-2.5-flash-lite`: Google reported that it is no longer available to new users and recommended `gemini-3.5-flash-lite`. A native `generateContent` request to that replacement model succeeded with the supplied account. The application default is now `gemini-3.5-flash-lite`. The earlier pricing finding for 2.5 does not establish pricing or unlimited quota for 3.5; verify the current model pricing and account allocation in AI Studio.
+
 Gemini is the single optional integration, conditional on account/region eligibility. No automatic provider fallback, paid subscription, or billing activation is performed. Without credentials, the assistant honestly reports that it is not configured; ticket links and booking remain usable.
 
 ## Run and demonstrate on Windows
@@ -46,7 +48,7 @@ To enable real AI replies, obtain a Gemini API key in an eligible [Google AI Stu
 
 ```powershell
 $env:FIXFLOW_AI_API_KEY = Read-Host 'Gemini API key' -MaskInput
-$env:FIXFLOW_AI_MODEL = 'gemini-2.5-flash-lite' # optional; this is the default
+$env:FIXFLOW_AI_MODEL = 'gemini-3.5-flash-lite' # optional; this is the default
 .\scripts\run-demo.ps1 -Restart
 Remove-Item Env:FIXFLOW_AI_API_KEY
 ```
@@ -126,4 +128,4 @@ node tests/verify-ui.cjs
 node tests/verify-admin.cjs
 ```
 
-Assistant unit tests use a controlled local HTTP provider to exercise native Gemini request formatting, response parsing, validation, authorization, rate limiting, provider errors, blocked responses and timeout handling. Browser tests label successful AI replies as mocked test data; authentication, disabled-provider behavior and ticket reads also exercise the real services. **No live Gemini generation was verified because no API key was configured.**
+Assistant unit tests use a controlled local HTTP provider to exercise native Gemini request formatting, response parsing, validation, authorization, rate limiting, provider errors, blocked responses and timeout handling. Browser tests label successful AI replies as mocked test data; authentication, disabled-provider behavior and ticket reads also exercise the real services. At the initial implementation stage no live generation was verified because no key was configured. On 2026-12-05, after the customer supplied a key, native Gemini generation, a real authenticated FixFlow assistant request, and a real Chrome website chat all passed using `gemini-3.5-flash-lite`. The key was supplied only through the launch environment and is not included in the repository. The runtime model override is set to the same model as the updated source default.
